@@ -108,7 +108,6 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     TextField("Your name", text: $name).textContentType(.givenName).fieldStyle()
                     TextField("Username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled().fieldStyle()
-                    Text("Everyone can see these.").font(.subheadline).foregroundStyle(Color.soft)
                 }
                 .card()
                 VStack(alignment: .leading, spacing: 14) {
