@@ -27,20 +27,19 @@ select tst.fails($$select * from wk.profiles$$, 'permission denied%');
 
 -- friends
 select tst.be(1);
-select tst.fails($$select public.wk_ask('Anyone there?')$$, 'Add a friend first%');
 select tst.ok(jsonb_array_length(public.wk_search_people('bo')) = 1, 'search finds Bob');
 select tst.ok(public.wk_search_people('bo') -> 0 -> 'up' = 'null', 'counts hidden from non-friends');
 select tst.ok(jsonb_array_length(public.wk_search_people('%%')) = 0, 'wildcards are not special');
 select public.wk_add_friend('00000000-0000-0000-0000-000000000002'), public.wk_add_friend('00000000-0000-0000-0000-000000000003');
-select tst.fails($$select public.wk_ask('Still nobody?')$$, 'Add a friend first%');
 select tst.be(2); select tst.ok(public.wk_my_people() -> 0 ->> 'relation' = 'incoming', 'Bob sees the request'); select public.wk_add_friend('00000000-0000-0000-0000-000000000001');
 select tst.be(3); select public.wk_add_friend('00000000-0000-0000-0000-000000000001');
 
 -- ask, answer, reveal
 select tst.be(1);
 select tst.fails($$select public.wk_ask('you badwords')$$, '%language%');
-select public.wk_ask('Is soup weird at a picnic?', 1, 'food');
-select tst.be(4); select tst.ok(public.wk_feed() = '[]', 'strangers get nothing');
+select public.wk_ask('Is soup weird at a picnic?', 'food', 'picnics');
+select tst.ok(public.wk_feed() = '[]', 'your own question is not in your feed');
+select tst.be(4); select tst.ok(jsonb_array_length(public.wk_feed()) = 1 and public.wk_feed()::text !~* 'ann|0000001', 'a stranger gets it too, with no name'); select public.wk_skip_question((public.wk_feed() -> 0 ->> 'id')::uuid); select tst.ok(public.wk_feed() = '[]', 'skipped is gone');
 select tst.be(2);
 select tst.ok(jsonb_array_length(public.wk_feed()) = 1 and public.wk_feed()::text !~* 'ann|0000001', 'Bob gets it with no name');
 select set_config('t.q', public.wk_feed() -> 0 ->> 'id', false);
@@ -48,7 +47,7 @@ select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'g
 select public.wk_send_answer(current_setting('t.q')::uuid, 'Only hot soup', 2);
 select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'again')$$, '%already%');
 select tst.ok(public.wk_feed() = '[]' and public.wk_my_answers() -> 0 -> 'asker' = 'null' and public.wk_my_answers()::text !~* 'ann"', 'asker hidden until read');
-select tst.be(4); select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'me too')$$, '%isn''t open%');
+select tst.be(5); select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'me too')$$, 'Finish setting up%');
 select tst.be(1);
 select set_config('t.a', public.wk_my_questions() -> 0 -> 'answers' -> 0 ->> 'id', false);
 select tst.ok(public.wk_my_questions()::text !~* 'soup".*bob|only hot|bob', 'answer text and author hidden');
@@ -60,11 +59,6 @@ select tst.be(2); select tst.ok(public.wk_my_answers() -> 0 -> 'asker' ->> 'name
 select tst.be(1); select public.wk_react(current_setting('t.a')::uuid, 'troll');
 select tst.ok(public.wk_my_questions() -> 0 -> 'answers' -> 0 -> 'author' ->> 'name' = 'Bob', 'reacted: author shown');
 select tst.be(2); select tst.ok((public.wk_me() ->> 'troll')::int = 1 and (public.wk_me() ->> 'up')::int = 0, 'Bob''s counts');
-
--- a later friend does not see older questions
-select tst.be(4); select public.wk_add_friend('00000000-0000-0000-0000-000000000001');
-select tst.be(1); select public.wk_add_friend('00000000-0000-0000-0000-000000000004');
-select tst.be(4); select tst.ok(public.wk_feed() = '[]', 'late friend gets no old questions');
 
 -- report and block, name still hidden
 select tst.be(3); select public.wk_report('question', current_setting('t.q')::uuid, 'Bullying', 'x');
@@ -89,7 +83,7 @@ select tst.be(1); set role authenticated; select public.wk_delete_me(); reset ro
 select tst.ok((select count(*) from wk.questions) = 0 and (select count(*) from wk.reports) = 2 and not exists (select 1 from wk.profiles where username = 'ann'), 'deleting an account clears its content');
 select wk.seed_demo('u5@x.test'); select wk.seed_demo('u5@x.test');
 select tst.be(5); set role authenticated;
-select tst.ok(jsonb_array_length(public.wk_feed()) = 4 and jsonb_array_length(public.wk_my_people()) = 5 and jsonb_array_length(public.wk_my_questions() -> 0 -> 'answers') = 2, 'demo account is filled');
+select tst.ok(jsonb_array_length(public.wk_feed()) = 4 and public.wk_feed()::text !~ 'soup' and jsonb_array_length(public.wk_my_people()) = 5 and jsonb_array_length(public.wk_my_questions() -> 0 -> 'answers') = 2, 'demo account is filled');
 select public.wk_send_answer((public.wk_feed() -> 0 ->> 'id')::uuid, 'Sure'); select tst.ok(public.wk_my_answers() -> 0 ->> 'reaction' = 'up', 'demo friend reacts');
 select public.wk_ask('Does this work?'); select tst.ok(jsonb_array_length(public.wk_my_questions() -> 0 -> 'answers') = 1, 'demo friend replies');
 select tst.be(4); select tst.ok(public.wk_search_people('maya') = '[]' and public.wk_search_people('app_') = '[]', 'demo people invisible to real users');

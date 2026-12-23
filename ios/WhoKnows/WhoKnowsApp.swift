@@ -23,11 +23,11 @@ struct RootView: View {
                 Backdrop(topic: .home)
                 ProgressView()
             case .offline:
-                Notice(title: "Can't connect", text: "Check your connection and try again.", button: "Try again") { store.phase = .loading; Task { await store.load() } }
+                Notice(title: "Can't connect", text: "Check your connection.", button: "Try again") { store.phase = .loading; Task { await store.load() } }
             case .signedOut: SignInView()
             case .needsProfile: SetupView()
             case .banned:
-                Notice(title: "Account suspended", text: "This account broke the community rules. If you think that's a mistake, email \(Config.supportEmail).", button: "Sign out") { store.signOut() }
+                Notice(title: "Account suspended", text: "This account broke the rules. Questions? \(Config.supportEmail)", button: "Sign out") { store.signOut() }
             case .ready: MainTabs()
             }
         }
@@ -54,7 +54,7 @@ struct MainTabs: View {
             QuestionTab().tabItem { Label("Question", systemImage: "questionmark.circle") }.badge(store.unread).tag(Store.Tab.question)
             CommunityTab().tabItem { Label("Community", systemImage: "person.2") }.badge(store.incoming.count).tag(Store.Tab.community)
         }
-        .task(id: store.friends.isEmpty) { if !store.friends.isEmpty { await Alerts.shared.start() } }
+        .task(id: store.asked.isEmpty) { if !store.asked.isEmpty { await Alerts.shared.start() } }
         .onChange(of: Alerts.shared.opened, initial: true) { _, to in
             guard let to else { return }
             if to == "question" { store.yours = true; store.tab = .question } else { store.tab = .answer }

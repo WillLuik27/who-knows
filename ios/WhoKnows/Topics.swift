@@ -36,9 +36,6 @@ struct Topic: Identifiable, Hashable {
               words: "money budget tax taxes credit loan debt savings save invest investing stock stocks 401k ira mortgage insurance bank refund tip tipping venmo afford expensive"),
     ]
 
-    /// Personal topics. Notifications name the topic only, never the theme.
-    var personal: Bool { ["health", "relations", "money"].contains(id) }
-
     static func named(_ id: String) -> Topic { all.first { $0.id == id } ?? home }
 
     private static let lookup: [(String, Set<String>)] = all.map { ($0.id, Set($0.words.split(separator: " ").map(String.init))) }

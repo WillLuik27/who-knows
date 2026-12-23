@@ -24,7 +24,6 @@ struct Person: Codable, Identifiable, Hashable {
     var up: Int?
     var troll: Int?
     var banned: Bool?
-    var alertQuestions: Bool?
     var alertAnswers: Bool?
 }
 
@@ -32,7 +31,6 @@ struct Person: Codable, Identifiable, Hashable {
 struct Waiting: Codable, Identifiable, Hashable {
     var id: String
     var body: String
-    var urgency: Int
     var topic: String
     var theme: String?
 }
@@ -53,9 +51,9 @@ struct Sent: Codable, Identifiable, Hashable {
 struct Asked: Codable, Identifiable, Hashable {
     var id: String
     var body: String
-    var urgency: Int
     var topic: String
-    var sentTo: Int
+    /// Still taking answers. Closes after two days.
+    var open: Bool
     var answers: [Reply]
     var unread: Int { answers.filter { !$0.read }.count }
 }
@@ -75,7 +73,6 @@ struct Blocked: Codable, Identifiable, Hashable {
     var person: Mini?
 }
 
-let urgencyLabels = ["No rush", "This week", "Day or two"]
 let howLabels = ["Did it myself", "Second-hand", "Best guess"]
 
 extension Array where Element == String {

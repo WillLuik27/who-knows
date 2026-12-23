@@ -15,7 +15,7 @@ struct SignInView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Spacer()
                 Text("Who Knows").font(.system(size: 48, weight: .semibold, design: .rounded)).accessibilityAddTraits(.isHeader)
-                Text("Ask your friends the thing you'd feel silly asking out loud. They answer first, then find out it was you.").font(.title3)
+                Text("Ask anything. Someone knows.").font(.title3)
                 Spacer()
                 VStack(spacing: 14) {
                     SignInWithAppleButton(.continue) { r in
@@ -65,7 +65,7 @@ struct EmailSignIn: View {
                 Section {
                     TextField("Email", text: $email).textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     SecureField("Password", text: $password).textContentType(.password)
-                } footer: { Text(error.isEmpty ? "Only for accounts we've set up for you. Everyone else can continue with Apple." : error) }
+                } footer: { Text(error.isEmpty ? "Only for accounts we set up." : error) }
                 Button("Sign in") {
                     busy = true; error = ""
                     Task {
@@ -102,20 +102,20 @@ struct SetupView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Heading("Set up your profile")
+                Heading("About you")
                 VStack(alignment: .leading, spacing: 12) {
                     TextField("Your name", text: $name).textContentType(.givenName).fieldStyle()
                     TextField("Username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled().fieldStyle()
-                    TextField("Where you live (optional)", text: $place).fieldStyle()
-                    Text("Friends find you by any of these. A city is plenty.").font(.subheadline).foregroundStyle(Color.soft)
+                    TextField("City (optional)", text: $place).fieldStyle()
+                    Text("Everyone can see these.").font(.subheadline).foregroundStyle(Color.soft)
                 }
                 .card()
                 VStack(alignment: .leading, spacing: 14) {
-                    Title("Community rules")
+                    Title("The rules")
                     RulesText()
                     Divider()
-                    Toggle("I'm 13 or older and I agree to these rules", isOn: $agreed).font(.body.weight(.semibold))
-                    if let u = URL(string: Config.privacyURL) { Link("Read the privacy policy", destination: u).font(.subheadline).underline() }
+                    Toggle("I'm 13 or older and I agree", isOn: $agreed).font(.body.weight(.semibold))
+                    if let u = URL(string: Config.privacyURL) { Link("Privacy policy", destination: u).font(.subheadline).underline() }
                 }
                 .card()
                 Button("Get started") {

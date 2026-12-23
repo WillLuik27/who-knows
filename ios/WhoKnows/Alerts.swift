@@ -12,7 +12,7 @@ final class Alerts {
     var denied = false
     @ObservationIgnored private(set) var token: String?
 
-    /// Asks the first time there's a friend to hear from. iOS shows its own question only once.
+    /// Asks once you've sent a question, when there's something to wait for. iOS shows its own question only once.
     func start() async {
         #if DEBUG
         if Mock.on { return }
@@ -35,7 +35,7 @@ final class Alerts {
         try? await API.shared.run("save_device", ["token": hex, "sandbox": sandbox])
     }
 
-    /// The app is open: start counting new questions from zero, and clear what's on the lock screen.
+    /// The app is open: clear what's on the lock screen.
     func seen() async {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         try? await API.shared.run("opened")

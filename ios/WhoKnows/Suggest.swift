@@ -8,13 +8,6 @@ enum Suggest {
     struct About: Equatable {
         var topic = ""
         var theme = ""
-
-        /// The same words the server uses in the notification.
-        var notice: String {
-            let t = Topic.named(topic), plain = topic.isEmpty ? "" : t.name.lowercased(), clean = theme.trimmingCharacters(in: .whitespacesAndNewlines)
-            let what = clean.isEmpty || t.personal ? plain : clean
-            return "Your friend asked a question" + (what.isEmpty ? "." : " about \(what).")
-        }
     }
 
     /// Instant, from word lists.

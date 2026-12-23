@@ -18,7 +18,7 @@ struct CommunityTab: View {
                     Heading("Community")
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Color.soft).accessibilityHidden(true)
-                        TextField("Search by name, username or city", text: $query).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
+                        TextField("Search people", text: $query).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
                         if !query.isEmpty { Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }.labelStyle(.iconOnly).foregroundStyle(Color.soft) }
                     }
                     .fieldStyle()
@@ -62,7 +62,7 @@ struct CommunityTab: View {
 
     @ViewBuilder private var results: some View {
         if !found.isEmpty { section("People", found) } else if searched == typed {
-            VStack(alignment: .leading, spacing: 6) { Title("Nobody found"); Text("Check the spelling, or ask them for their username.").foregroundStyle(Color.soft) }.card()
+            Text("Nobody found.").card()
         }
     }
 
@@ -71,13 +71,13 @@ struct CommunityTab: View {
         if store.friends.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Title("Find your friends")
-                Text("Search for their name, or give them your username: @\(store.me?.username ?? "")")
+                Text("You're @\(store.me?.username ?? "")")
             }
             .card()
         } else { section("Your friends (\(store.friends.count))", store.friends) }
         if !store.outgoing.isEmpty { section("Requested", store.outgoing) }
         if let u = URL(string: Config.inviteURL), !Config.inviteURL.isEmpty {
-            ShareLink(item: u, message: Text("Come answer my questions on Who Knows. I'm @\(store.me?.username ?? "").")) { Text("Invite a friend") }.buttonStyle(QuietStyle())
+            ShareLink(item: u, message: Text("Join me on Who Knows. I'm @\(store.me?.username ?? "").")) { Text("Invite a friend") }.buttonStyle(QuietStyle())
         }
     }
 
@@ -121,9 +121,9 @@ struct FriendButton: View {
     var body: some View {
         Group {
             switch relation {
-            case .none: button("Add", on: false) { await store.act("add_friend", ["person": person.id], done: "Request sent to \(person.name).") }
-            case .incoming: button("Accept", on: true) { await store.act("add_friend", ["person": person.id], done: "You're friends with \(person.name) now.") }
-            case .outgoing: button("Requested", on: false) { await store.act("remove_friend", ["person": person.id], done: "Request taken back.") }
+            case .none: button("Add", on: false) { await store.act("add_friend", ["person": person.id], done: "Sent!") }
+            case .incoming: button("Accept", on: true) { await store.act("add_friend", ["person": person.id], done: "You're friends!") }
+            case .outgoing: button("Requested", on: false) { await store.act("remove_friend", ["person": person.id], done: "Cancelled.") }
             case .me, .friend: EmptyView()
             }
         }
@@ -153,7 +153,7 @@ struct PersonView: View {
                     Text(p.place.isEmpty ? "@\(p.username)" : "@\(p.username), \(p.place)").foregroundStyle(Color.soft)
                     if !p.bio.isEmpty { Text(p.bio).multilineTextAlignment(.center) }
                     if rel == .friend, let up = p.up, let tr = p.troll { BigTally(up: up, troll: tr).padding(.top, 8) }
-                    if !p.loves.isEmpty { Divider(); Text("Loves talking about \(p.loves.formatted(.list(type: .and)))").font(.subheadline).foregroundStyle(Color.soft).frame(maxWidth: .infinity, alignment: .leading) }
+                    if !p.loves.isEmpty { Divider(); Text("Loves \(p.loves.formatted(.list(type: .and)))").font(.subheadline).foregroundStyle(Color.soft).frame(maxWidth: .infinity, alignment: .leading) }
                 }
                 .frame(maxWidth: .infinity).card()
                 switch rel {
@@ -163,8 +163,8 @@ struct PersonView: View {
                         Button("Decline") { Task { if await store.act("remove_friend", ["person": p.id]) { leave() } } }.buttonStyle(QuietStyle())
                         Button("Accept") { Task { await store.act("add_friend", ["person": p.id]) } }.buttonStyle(GoStyle())
                     }
-                case .outgoing: Button("Take back request") { Task { await store.act("remove_friend", ["person": p.id]) } }.buttonStyle(QuietStyle())
-                case .none: Button("Add friend") { Task { await store.act("add_friend", ["person": p.id], done: "Request sent to \(p.name).") } }.buttonStyle(GoStyle())
+                case .outgoing: Button("Cancel request") { Task { await store.act("remove_friend", ["person": p.id]) } }.buttonStyle(QuietStyle())
+                case .none: Button("Add friend") { Task { await store.act("add_friend", ["person": p.id], done: "Sent!") } }.buttonStyle(GoStyle())
                 case .me: EmptyView()
                 }
             }
@@ -174,6 +174,6 @@ struct PersonView: View {
         .toolbar { ToolbarItem(placement: .topBarTrailing) { SafetyMenu(kind: "person", target: p.id, name: p.name) { leave() } } }
         .confirmationDialog("Remove \(p.name) as a friend?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { if await store.act("remove_friend", ["person": p.id]) { leave() } } }
-        } message: { Text("You'll stop getting each other's questions.") }
+        }
     }
 }

@@ -199,7 +199,7 @@ struct Avatar: View {
     }
 }
 
-/// A name and a line under it. No name means a friend who isn't revealed yet.
+/// A name and a line under it. No name means they aren't revealed yet.
 struct Who: View {
     var name: String?
     var detail: String
@@ -207,8 +207,8 @@ struct Who: View {
         HStack(spacing: 11) {
             Avatar(name: name)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name ?? "A friend").font(.body.weight(.semibold))
-                Text(detail).font(.subheadline).foregroundStyle(Color.soft)
+                Text(name ?? "Someone").font(.body.weight(.semibold))
+                if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Color.soft) }
             }
         }
         .accessibilityElement(children: .combine)

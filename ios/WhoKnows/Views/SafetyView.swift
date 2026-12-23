@@ -23,7 +23,7 @@ struct SafetyMenu: View {
             .sheet(isPresented: $reporting) { ReportSheet(kind: kind, target: target, name: name, after: after) }
             .confirmationDialog(name.map { "Block \($0)?" } ?? "Block whoever wrote this?", isPresented: $blocking, titleVisibility: .visible) {
                 Button("Block", role: .destructive) { Task { if await store.act("block", ["kind": kind, "target": target], done: "Blocked.") { after() } } }
-            } message: { Text("You'll stop being friends and won't see anything from each other. You can undo this in your profile.") }
+            } message: { Text("You won't see each other again.") }
             .onAppear {
                 #if DEBUG
                 if Mock.screen == "report" { reporting = true }
@@ -48,15 +48,15 @@ struct ReportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("What's wrong with it?") {
+                Section("What's wrong?") {
                     ForEach(reasons, id: \.self) { r in
                         Button { reason = r } label: { HStack { Text(r); Spacer(); if reason == r { Image(systemName: "checkmark").fontWeight(.semibold) } } }
                             .foregroundStyle(Color.ink).accessibilityAddTraits(reason == r ? .isSelected : [])
                     }
                 }
-                Section { TextField("Anything we should know (optional)", text: $note, axis: .vertical).lineLimit(2...5) }
+                Section { TextField("Add a note (optional)", text: $note, axis: .vertical).lineLimit(2...5) }
                 Section { Toggle(name.map { "Block \($0) too" } ?? "Block this person too", isOn: $block) } footer: {
-                    Text("We review reports within 24 hours and remove content and people that break the rules. They won't be told who reported them.")
+                    Text("We check within 24 hours. They won't know it was you.")
                 }
             }
             .navigationTitle("Report").navigationBarTitleDisplayMode(.inline)
@@ -66,7 +66,7 @@ struct ReportSheet: View {
                     Button("Send") {
                         busy = true
                         Task {
-                            if await store.act("report", ["kind": kind, "target": target, "reason": reason, "note": note], done: "Thanks. We'll look at it.") {
+                            if await store.act("report", ["kind": kind, "target": target, "reason": reason, "note": note], done: "Thanks. We'll check.") {
                                 if block { await store.act("block", ["kind": kind, "target": target]) }
                                 dismiss(); after()
                             }
@@ -82,15 +82,16 @@ struct ReportSheet: View {
 
 struct RulesText: View {
     static let rules = [
-        "Be kind. A joke answer is fine, bullying isn't.",
-        "No hate, threats, sexual content, or anyone's private information.",
-        "No spam, and nothing illegal.",
-        "Names are hidden for a moment, not forever. Every question and answer is tied to an account.",
+        "Be kind. Jokes are fine, bullying isn't.",
+        "No hate, threats or sexual content.",
+        "No spam or private information.",
+        "Every post is tied to your account.",
+        "Threatening or abusive posts may be reported to the police.",
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Self.rules, id: \.self) { r in HStack(alignment: .firstTextBaseline, spacing: 10) { Image(systemName: "checkmark").font(.footnote.weight(.bold)).accessibilityHidden(true); Text(r) } }
-            Text("There's no tolerance for abuse. We review reports within 24 hours, remove what breaks the rules, and suspend the people who post it.").font(.subheadline).foregroundStyle(Color.soft)
+            Text("Zero tolerance. Break a rule and you're out.").font(.subheadline).foregroundStyle(Color.soft)
         }
     }
 }

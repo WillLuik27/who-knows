@@ -26,16 +26,16 @@ select wk.resolve_report('<report_id>', remove_content => true, ban_user => true
 
 ## Beta App Review notes, to paste into TestFlight
 
-**Beta description:** Who Knows is for asking your friends questions. A friend answers first, then finds out it was you. React to an answer to see who wrote it.
+**Beta description:** Ask anything, and someone on Who Knows will know. Your name stays hidden until you open an answer. React to an answer to see who wrote it.
 
 **Review notes:**
 
-> Who Knows is a friends-only question app. It is not random or anonymous chat: questions go only to people who have accepted each other as friends, every post is tied to an account, and both names are revealed during the exchange.
+> Who Knows is a question and answer app. Questions go to everyone signed in, and close after two days. There is no chat: one question, one answer per person, one reaction. Names are hidden only at first. Opening an answer shows its author who asked, and reacting shows the asker who answered. Every post is tied to a Sign in with Apple account that we can identify and suspend.
 >
-> To sign in, tap "Sign in with email" and use the login provided. This demo account has sample friends that only it can see. They reply and react automatically so you can try everything alone.
+> To sign in, tap "Sign in with email" and use the login provided. This demo account sees only sample people, who reply and react automatically so you can try everything alone.
 >
 > Try it: Answer tab, pick a topic, answer, and see who asked. Question tab > Yours, open an answer, react, and see who wrote it. Community, accept a friend request.
 >
-> Safety (guideline 1.2): a word filter runs on the server for all posts and profiles. Report and Block are in the "..." menu on every question, opened answer and profile. Reported content is hidden from the reporter at once and reviewed within 24 hours. People agree to the rules before posting. Contact details, account deletion and the privacy policy are at Community > profile picture > Help and account.
+> Safety (guideline 1.2): a word filter runs on the server for all posts and profiles. Report and Block are in the "..." menu on every question, opened answer and profile. Reported content is hidden from the reporter at once and reviewed within 24 hours. People agree to the rules before posting. Contact details, account deletion and the privacy policy are at Community > profile picture > Account.
 
 Also needed in App Store Connect: the demo login, your contact details, a feedback email, and the privacy policy link.

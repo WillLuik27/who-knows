@@ -43,7 +43,7 @@ struct ProfileView: View {
         .alert("Delete your account?", isPresented: $deleting) {
             Button("Cancel", role: .cancel) {}
             Button("Delete account", role: .destructive) { deleteAccount() }
-        } message: { Text("This removes your profile, friends, questions, answers and reactions right away. It can't be undone.\(API.shared.session?.apple == true ? " Apple will ask you to confirm." : "")") }
+        } message: { Text("Everything is deleted for good.\(API.shared.session?.apple == true ? " Apple will ask you to confirm." : "")") }
     }
 
     private func fill() {
@@ -68,7 +68,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 10) {
             TextField("Your name", text: $name).fieldStyle()
             TextField("Username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled().fieldStyle()
-            TextField("Where you live", text: $place).fieldStyle()
+            TextField("City", text: $place).fieldStyle()
             TextField("A line about you", text: $bio, axis: .vertical).lineLimit(1...3).fieldStyle()
             if changed { Button("Save") { save() }.buttonStyle(GoStyle()).disabled(busy) }
         }
@@ -80,8 +80,8 @@ struct ProfileView: View {
         let score = Dictionary(grouping: store.sent.filter { !$0.topic.isEmpty }, by: \.topic).mapValues { $0.reduce(0) { $0 + ($1.reaction == .up ? 3 : 1) } }
         let top = score.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(5), most = Double(max(5, top.first?.value ?? 0))
         return VStack(alignment: .leading, spacing: 12) {
-            Title("What we think you know")
-            if top.isEmpty { Text("Nothing yet. Answer a few questions, or tell us below.").foregroundStyle(Color.soft) }
+            Title("What you know")
+            if top.isEmpty { Text("Answer a few to find out.").foregroundStyle(Color.soft) }
             ForEach(Array(top), id: \.key) { k, v in
                 VStack(alignment: .leading, spacing: 5) {
                     Text(Topic.named(k).name).font(.subheadline.weight(.semibold))
@@ -91,7 +91,6 @@ struct ProfileView: View {
                     .frame(height: 12).accessibilityHidden(true)
                 }
             }
-            if !top.isEmpty { Text("Grows when you answer, and more with a thumbs up.").font(.subheadline).foregroundStyle(Color.soft) }
         }
         .card()
     }
@@ -99,8 +98,8 @@ struct ProfileView: View {
     private var loves: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Title("Tell us what you love talking about")
-                Text("These options will get more specific as we get to know you.").font(.subheadline).foregroundStyle(Color.soft)
+                Title("What do you love talking about?")
+                Text("Gets more specific over time.").font(.subheadline).foregroundStyle(Color.soft)
             }
             Flow { ForEach(topics, id: \.self) { pick($0) } }
             Title("Places you know well").padding(.top, 8)
@@ -110,7 +109,7 @@ struct ProfileView: View {
             }
             if other {
                 HStack {
-                    TextField("Type a place", text: $newPlace).submitLabel(.done).onSubmit(addPlace).fieldStyle()
+                    TextField("Add a place", text: $newPlace).submitLabel(.done).onSubmit(addPlace).fieldStyle()
                     Button("Add", action: addPlace).buttonStyle(PickStyle(on: true)).disabled(newPlace.trimmingCharacters(in: .whitespaces).isEmpty || busy)
                 }
             }
@@ -151,21 +150,18 @@ struct ProfileView: View {
     private var alerts: some View {
         VStack(alignment: .leading, spacing: 10) {
             Title("Notifications")
-            Toggle("New questions from friends", isOn: alert(\.alertQuestions))
-            Toggle("Answers to your questions", isOn: alert(\.alertAnswers))
-            Text("You'll hear about the first new question, then every fifth one up to 25, until you open the app.").font(.subheadline).foregroundStyle(Color.soft)
+            Toggle("Answers to your questions", isOn: answerAlerts)
             if Alerts.shared.denied, let u = URL(string: UIApplication.openNotificationSettingsURLString) {
-                Link("Notifications are off for Who Knows. Turn them on in Settings.", destination: u).font(.subheadline.weight(.semibold)).underline()
+                Link("Turn on in Settings", destination: u).font(.subheadline.weight(.semibold)).underline()
             }
         }
         .card()
     }
 
-    private func alert(_ which: WritableKeyPath<Person, Bool?>) -> Binding<Bool> {
-        Binding(get: { me?[keyPath: which] ?? true }, set: { on in
-            store.me?[keyPath: which] = on
-            guard let m = store.me else { return }
-            Task { await store.act("save_alerts", ["questions": m.alertQuestions ?? true, "answers": m.alertAnswers ?? true]) }
+    private var answerAlerts: Binding<Bool> {
+        Binding(get: { me?.alertAnswers ?? true }, set: { on in
+            store.me?.alertAnswers = on
+            Task { await store.act("save_alerts", ["answers": on]) }
         })
     }
 
@@ -179,7 +175,7 @@ struct ProfileView: View {
             Title("Blocked")
             ForEach(blocks) { b in
                 HStack {
-                    Who(name: b.person?.name, detail: b.person.map { "@\($0.username)" } ?? "Blocked before you knew who")
+                    Who(name: b.person?.name, detail: b.person.map { "@\($0.username)" } ?? "")
                     Spacer()
                     Button("Unblock") { Task { await store.act("unblock", ["entry": b.id]); await loadBlocks() } }.buttonStyle(PickStyle(on: false))
                 }
@@ -190,10 +186,10 @@ struct ProfileView: View {
 
     private var about: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Title("Help and account")
-            if let u = URL(string: "mailto:" + Config.supportEmail), !Config.supportEmail.isEmpty { row(Link("Contact us: \(Config.supportEmail)", destination: u)) }
+            Title("Account")
+            if let u = URL(string: "mailto:" + Config.supportEmail), !Config.supportEmail.isEmpty { row(Link("Contact us", destination: u)) }
             if let u = URL(string: Config.privacyURL) { row(Link("Privacy policy", destination: u)) }
-            row(NavigationLink("Community rules") { ScrollView { VStack(spacing: 16) { Heading("Community rules"); RulesText().card() }.padding(20) }.screen() })
+            row(NavigationLink("The rules") { ScrollView { VStack(spacing: 16) { Heading("The rules"); RulesText().card() }.padding(20) }.screen() })
             row(Button("Sign out") { store.signOut() })
             row(Button("Delete account", role: .destructive) { deleting = true }.foregroundStyle(Color.pair(0xB3261E, 0xFF9C94)))
         }
@@ -211,7 +207,7 @@ struct ProfileView: View {
                     if (error as? ASAuthorizationError)?.code == .canceled { return } // they changed their mind
                 }
             }
-            do { try await API.shared.run("delete_me"); API.shared.forget(); store.signOut(); store.say("Your account is deleted.") } catch { store.say(error.localizedDescription) }
+            do { try await API.shared.run("delete_me"); API.shared.forget(); store.signOut(); store.say("Account deleted.") } catch { store.say(error.localizedDescription) }
         }
     }
 }

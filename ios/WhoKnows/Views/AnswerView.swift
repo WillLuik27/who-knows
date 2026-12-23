@@ -70,11 +70,7 @@ struct AnswerTab: View {
 
     @ViewBuilder private var empty: some View {
         Heading("Nothing waiting")
-        VStack(alignment: .leading, spacing: 14) {
-            Text(store.friends.isEmpty ? "Questions here come from your friends. Add a few people to get started." : "You're all caught up. When a friend asks something, it shows up here without their name.")
-            if store.friends.isEmpty { Button("Find people") { store.tab = .community }.buttonStyle(GoStyle()) }
-        }
-        .card()
+        Text("Check back soon.").card()
     }
 }
 
@@ -91,7 +87,7 @@ struct GroupsView: View {
         ScrollView {
             VStack(spacing: 22) {
                 Heading(topic.isEmpty ? "What about?" : "What about \(t.name.lowercased())?")
-                if all.isEmpty { Text("You've been through everything here.").card() } else {
+                if all.isEmpty { Text("All done here.").card() } else {
                     BubbleField(items: all.dropFirst(p * 5).prefix(5).map { .init(id: $0.id, topic: t, count: $0.questions.count, name: $0.name, symbol: $0.symbol) }) { id in
                         pick(all.first { $0.id == id }?.questions)
                     }
@@ -223,12 +219,17 @@ struct DeckView: View {
         }
     }
 
+    private func about(_ q: Waiting) -> String {
+        if let t = q.theme, !t.isEmpty { return t.prefix(1).uppercased() + t.dropFirst() }
+        return q.topic.isEmpty ? "" : Topic.named(q.topic).name
+    }
+
     private func next() {
         let old = current?.id
         let pool = store.feed.filter { q in q.id != old && (topic == nil || q.topic == topic) && (ids?.contains(q.id) ?? true) }
         withAnimation(.spring(duration: 0.4)) {
             answered = nil; writing = false; text = ""; how = 0; drag = 0
-            current = topic == nil || ids == nil ? pool.randomElement() : pool.first
+            current = topic == nil ? pool.randomElement() : pool.first // newest first
         }
     }
 
@@ -241,11 +242,9 @@ struct DeckView: View {
     private func card(_ q: Waiting) -> some View {
         VStack(spacing: 26) {
             VStack(alignment: .leading, spacing: 22) {
-                Who(name: nil, detail: urgencyLabels.at(q.urgency))
+                Who(name: nil, detail: about(q))
                 Text(q.body).font(.system(.largeTitle, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 40)
-                Divider()
-                Text("You'll find out which friend asked once they read your answer.").font(.subheadline).foregroundStyle(Color.soft)
             }
             .frame(minHeight: 330).card()
             .offset(x: drag).rotationEffect(.degrees(drag / 26))
@@ -265,16 +264,15 @@ struct DeckView: View {
     private func write(_ q: Waiting) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 16) {
-                Who(name: nil, detail: urgencyLabels.at(q.urgency))
+                Who(name: nil, detail: about(q))
                 Text(q.body).font(.system(.title2, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 HStack { Text("Your answer").font(.subheadline.weight(.semibold)); Spacer(); Text("\(280 - text.count)").font(.subheadline).monospacedDigit().foregroundStyle(Color.soft).accessibilityLabel("\(280 - text.count) characters left") }
-                TextField("Write it like you'd text a friend", text: $text, axis: .vertical).lineLimit(4...9).focused($typing).fieldStyle()
+                TextField("Say it simply", text: $text, axis: .vertical).lineLimit(4...9).focused($typing).fieldStyle()
                     .onChange(of: text) { if text.count > 280 { text = String(text.prefix(280)) } }
-                Text("How do you know?").font(.subheadline.weight(.semibold))
                 Picker("How do you know?", selection: $how) { ForEach(0..<3, id: \.self) { Text(howLabels[$0]).tag($0) } }.pickerStyle(.segmented)
             }
             .card()
-            Button("Send answer") {
+            Button("Send") {
                 busy = true
                 Task {
                     if await store.act("send_answer", ["question": q.id, "body": text, "how": how]) { typing = false; withAnimation { answered = q } }
@@ -290,16 +288,15 @@ struct DeckView: View {
             if let a = store.sent.first(where: { $0.questionId == q.id }) { SentCard(answer: a) }
             HStack(spacing: 12) {
                 Button("Done", action: leave).buttonStyle(QuietStyle())
-                Button("Next question") { next() }.buttonStyle(GoStyle(topic: shown))
+                Button("Next") { next() }.buttonStyle(GoStyle(topic: shown))
             }
         }
     }
 
     private var done: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Heading("That's all for now")
-            Text("You've been through everything here.")
-            Button("Back to topics", action: leave).buttonStyle(GoStyle())
+            Heading("All done")
+            Button("Back", action: leave).buttonStyle(GoStyle())
         }
         .card()
     }
@@ -310,7 +307,7 @@ struct SentCard: View {
     var answer: Sent
 
     private var headline: String {
-        guard let n = answer.asker?.name else { return "Answer sent" }
+        guard let n = answer.asker?.name else { return "Sent" }
         switch answer.reaction {
         case .up: return "\(n) gave you a thumbs up"
         case .troll: return "\(n) called you a troll"
@@ -320,12 +317,11 @@ struct SentCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Who(name: answer.asker?.name, detail: answer.read ? "Asked this one" : "Hasn't read it yet")
+            Who(name: answer.asker?.name, detail: answer.read ? "Asked this" : "Not read yet")
             Text(headline).font(.system(.title, design: .rounded, weight: .semibold))
             if let r = answer.reaction { ReactionIcon(kind: r, size: 60) }
             Text(answer.question).font(.subheadline).foregroundStyle(Color.soft)
             Text(answer.body)
-            if !answer.read { Divider(); Text("You'll find out which friend asked once they read it.").font(.subheadline).foregroundStyle(Color.soft) }
         }
         .card()
     }
