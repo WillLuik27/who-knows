@@ -45,7 +45,8 @@ final class Store {
             me = try await API.shared.call("me") as Person?
             if me == nil { phase = .needsProfile } else if me?.banned == true { phase = .banned } else {
                 await refresh()
-                if phase != .signedOut { phase = .ready }
+                // Signing in starts from the signed-out screen, so go by the session, not by the phase.
+                if (API.shared.session != nil || isMock) && phase != .banned { phase = .ready }
             }
         } catch {
             if API.shared.session == nil { signOut() } else { phase = .offline }
