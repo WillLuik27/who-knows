@@ -80,11 +80,17 @@ struct ProfileView: View {
         let score = Dictionary(grouping: store.sent.filter { !$0.topic.isEmpty }, by: \.topic).mapValues { $0.reduce(0) { $0 + ($1.reaction == .up ? 3 : 1) } }
         let top = score.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(5), most = Double(max(5, top.first?.value ?? 0))
         return VStack(alignment: .leading, spacing: 12) {
-            Title("What you know")
+            VStack(alignment: .leading, spacing: 3) {
+                Title("What you know")
+                Text("Learns from your answers.").font(.subheadline).foregroundStyle(Color.soft)
+            }
             if top.isEmpty { Text("Answer a few to find out.").foregroundStyle(Color.soft) }
             ForEach(Array(top), id: \.key) { k, v in
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(Topic.named(k).name).font(.subheadline.weight(.semibold))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(Topic.named(k).name).font(.subheadline.weight(.semibold))
+                        Text(themes(k)).font(.subheadline).foregroundStyle(Color.soft).lineLimit(1)
+                    }
                     GeometryReader { g in
                         ZStack(alignment: .leading) { Capsule().fill(Color.ink.opacity(0.13)); Capsule().fill(Color(hex: Topic.named(k).tint)).frame(width: g.size.width * Double(v) / most) }
                     }
@@ -95,11 +101,16 @@ struct ProfileView: View {
         .card()
     }
 
+    /// The specific things you've answered about most, such as "baking, mushrooms".
+    private func themes(_ topic: String) -> String {
+        let all = store.sent.filter { $0.topic == topic && $0.reaction != .troll }.compactMap { $0.theme?.lowercased() }.filter { !$0.isEmpty }
+        return Dictionary(grouping: all, by: { $0 }).sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.prefix(3).map(\.key).joined(separator: ", ")
+    }
+
     private var loves: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Title("What do you love talking about?")
-                Text("Gets more specific over time.").font(.subheadline).foregroundStyle(Color.soft)
             }
             Flow { ForEach(topics, id: \.self) { pick($0) } }
             Title("Places you know well").padding(.top, 8)

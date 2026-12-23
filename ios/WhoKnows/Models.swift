@@ -42,6 +42,7 @@ struct Sent: Codable, Identifiable, Hashable {
     var question: String
     var questionId: String
     var topic: String
+    var theme: String?
     var body: String
     var how: Int
     var read: Bool

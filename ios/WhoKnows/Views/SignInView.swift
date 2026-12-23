@@ -35,6 +35,9 @@ struct SignInView: View {
     }
 
     private func finish(_ result: Result<ASAuthorization, Error>) {
+        #if DEBUG
+        if Mock.on { store.suggestedName = "Jason"; Task { await store.load() }; return }
+        #endif
         switch result {
         case .failure(let e):
             if (e as? ASAuthorizationError)?.code != .canceled { store.say("Apple sign-in didn't work. Try again.") }
@@ -95,7 +98,6 @@ struct SetupView: View {
     @Environment(Store.self) private var store
     @State private var name = ""
     @State private var username = ""
-    @State private var place = ""
     @State private var agreed = false
     @State private var busy = false
 
@@ -106,7 +108,6 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     TextField("Your name", text: $name).textContentType(.givenName).fieldStyle()
                     TextField("Username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled().fieldStyle()
-                    TextField("City (optional)", text: $place).fieldStyle()
                     Text("Everyone can see these.").font(.subheadline).foregroundStyle(Color.soft)
                 }
                 .card()
@@ -122,7 +123,7 @@ struct SetupView: View {
                     busy = true
                     Task {
                         do {
-                            try await API.shared.run("save_profile", ["username": username, "name": name, "place": place, "agreed": agreed])
+                            try await API.shared.run("save_profile", ["username": username, "name": name, "agreed": agreed])
                             await store.load()
                         } catch { store.say(error.localizedDescription) }
                         busy = false

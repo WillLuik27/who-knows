@@ -47,6 +47,7 @@ select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'g
 select public.wk_send_answer(current_setting('t.q')::uuid, 'Only hot soup', 2);
 select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'again')$$, '%already%');
 select tst.ok(public.wk_feed() = '[]' and public.wk_my_answers() -> 0 -> 'asker' = 'null' and public.wk_my_answers()::text !~* 'ann"', 'asker hidden until read');
+select tst.ok(public.wk_my_answers() -> 0 ? 'theme', 'answers carry a theme');
 select tst.be(5); select tst.fails($$select public.wk_send_answer(current_setting('t.q')::uuid, 'me too')$$, 'Finish setting up%');
 select tst.be(1);
 select set_config('t.a', public.wk_my_questions() -> 0 -> 'answers' -> 0 ->> 'id', false);

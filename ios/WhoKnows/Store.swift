@@ -34,6 +34,7 @@ final class Store {
         #if DEBUG
         if Mock.on {
             tab = ["question": .question, "community": .community][Mock.tab] ?? .answer
+            if Mock.screen == "welcome" { phase = .signedOut; return }
             await load()
             return
         }

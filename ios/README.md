@@ -13,7 +13,7 @@ SwiftUI, iOS 17 and later, no outside packages. The backend is Supabase (`../sup
 
 ## Look at screens without a server
 
-Run a Debug build with the launch arguments `-mock -screen thread -tab question`. See `Mock.swift` for the names.
+Run a Debug build with the launch arguments `-mock -screen thread -tab question`, or `-mock -screen welcome` to walk through signing up. See `Mock.swift` for the names.
 
 ## Handling reports
 
