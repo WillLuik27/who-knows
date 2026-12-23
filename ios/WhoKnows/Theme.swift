@@ -118,7 +118,7 @@ extension View {
     @ViewBuilder
     private func solidTabBar() -> some View {
         if #available(iOS 26.0, *) { self } else {
-            toolbarBackground(.regularMaterial, for: .tabBar).toolbarBackground(.visible, for: .tabBar)
+            toolbarBackground(Color(uiColor: .systemBackground).opacity(0.92), for: .tabBar).toolbarBackground(.visible, for: .tabBar)
         }
     }
 
