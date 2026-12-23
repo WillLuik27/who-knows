@@ -7,7 +7,7 @@ enum Config {
     static let supabaseKey = ""
 
     /// Shown in the app and in the privacy policy. Apple requires a working contact.
-    static let supportEmail = ""
+    static let supportEmail = "will.luik@gmail.com"
 
     /// Must open without a sign-in.
     static let privacyURL = "https://willluik27.github.io/who-knows/privacy.html"

@@ -1,6 +1,10 @@
 import SwiftUI
 
-enum AnswerRoute: Hashable { case deck(String?) }
+enum AnswerRoute: Hashable {
+    case groups(String)
+    /// A topic, and the ids in the group that was picked. No topic means anything goes.
+    case deck(String?, [String]?)
+}
 
 struct AnswerTab: View {
     @Environment(Store.self) private var store
@@ -26,10 +30,10 @@ struct AnswerTab: View {
                     if store.feed.isEmpty { empty } else {
                         Heading("What do you feel like answering?")
                         let all = options, pages = max(1, (all.count + 4) / 5), p = min(page, pages - 1)
-                        BubbleField(items: all.dropFirst(p * 5).prefix(5).map { .init(id: $0.id, topic: $0.topic, count: $0.count) }) { path = [.deck($0)] }
+                        BubbleField(items: all.dropFirst(p * 5).prefix(5).map { .init(id: $0.id, topic: $0.topic, count: $0.count) }, pick: open)
                         HStack(spacing: 10) {
                             if pages > 1 { Button("Something else") { withAnimation { page = (p + 1) % pages } }.buttonStyle(QuietStyle()) }
-                            Button("Surprise me") { path = [.deck(nil)] }.buttonStyle(QuietStyle())
+                            Button("Surprise me") { path = [.deck(nil, nil)] }.buttonStyle(QuietStyle())
                         }
                     }
                 }
@@ -37,13 +41,31 @@ struct AnswerTab: View {
             }
             .refreshable { await store.refresh() }
             .screen()
-            .navigationDestination(for: AnswerRoute.self) { if case .deck(let t) = $0 { DeckView(topic: t) { path = [] } } }
+            .navigationDestination(for: AnswerRoute.self) {
+                switch $0 {
+                case .groups(let t): GroupsView(topic: t) { path.append(.deck(t, $0)) }
+                case .deck(let t, let ids): DeckView(topic: t, ids: ids) { leave(t) }
+                }
+            }
             .onAppear {
                 #if DEBUG
-                if Mock.screen == "deck" || Mock.screen == "write" { path = [.deck("food")] }
+                if Mock.screen == "deck" || Mock.screen == "write" { path = [.deck("food", nil)] }
+                if Mock.screen == "groups" { open("travel") }
+                if Mock.screen == "groups2" { open("food") }
                 #endif
             }
         }
+    }
+
+    /// Shows the second level when there's more than one kind of question to choose from.
+    private func open(_ topic: String) {
+        let kinds = QuestionGroup.make(from: store.feed.filter { $0.topic == topic }, topic: topic).count
+        path = [kinds > 1 ? .groups(topic) : .deck(topic, nil)]
+    }
+
+    /// Back to the topic while it still has questions, otherwise to all topics.
+    private func leave(_ topic: String?) {
+        if path.count > 1, store.feed.contains(where: { $0.topic == topic }) { path.removeLast() } else { path = [] }
     }
 
     @ViewBuilder private var empty: some View {
@@ -56,9 +78,39 @@ struct AnswerTab: View {
     }
 }
 
+/// What the waiting questions in one topic are about.
+struct GroupsView: View {
+    var topic: String
+    var pick: ([String]?) -> Void
+    @Environment(Store.self) private var store
+    @State private var page = 0
+
+    var body: some View {
+        let t = Topic.named(topic), all = QuestionGroup.make(from: store.feed.filter { $0.topic == topic }, topic: topic)
+        let pages = max(1, (all.count + 4) / 5), p = min(page, pages - 1)
+        ScrollView {
+            VStack(spacing: 22) {
+                Heading(topic.isEmpty ? "What about?" : "What about \(t.name.lowercased())?")
+                if all.isEmpty { Text("You've been through everything here.").card() } else {
+                    BubbleField(items: all.dropFirst(p * 5).prefix(5).map { .init(id: $0.id, topic: t, count: $0.questions.count, name: $0.name, symbol: $0.symbol) }) { id in
+                        pick(all.first { $0.id == id }?.questions)
+                    }
+                    HStack(spacing: 10) {
+                        if pages > 1 { Button("Something else") { withAnimation { page = (p + 1) % pages } }.buttonStyle(QuietStyle()) }
+                        Button("Surprise me") { pick(nil) }.buttonStyle(QuietStyle())
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .refreshable { await store.refresh() }
+        .screen(t)
+    }
+}
+
 /// Glass bubbles that drift a few points around their spot, each with slow warm rings on its own beat.
 struct BubbleField: View {
-    struct Item: Identifiable { var id: String; var topic: Topic; var count: Int }
+    struct Item: Identifiable { var id: String; var topic: Topic; var count: Int; var name: String?; var symbol: String? }
     var items: [Item]
     var pick: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var still
@@ -113,8 +165,8 @@ struct BubbleField: View {
 
     private func label(_ item: Item, big: Bool) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: item.topic.symbol).font(.system(size: big ? 28 : 22, weight: .semibold)).foregroundStyle(Color(hex: item.topic.tint)).accessibilityHidden(true)
-            Text(item.topic.name).font(.system(big ? .title3 : .headline, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+            Image(systemName: item.symbol ?? item.topic.symbol).font(.system(size: big ? 28 : 22, weight: .semibold)).foregroundStyle(Color(hex: item.topic.tint)).accessibilityHidden(true)
+            Text(item.name ?? item.topic.name).font(.system(big ? .title3 : .headline, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
             Text("\(item.count) waiting").font(.footnote).foregroundStyle(Color.soft).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(12)
@@ -131,6 +183,7 @@ private struct BubbleStyle: ButtonStyle {
 /// One question at a time.
 struct DeckView: View {
     var topic: String?
+    var ids: [String]?
     var leave: () -> Void
     @Environment(Store.self) private var store
     @State private var current: Waiting?
@@ -172,10 +225,10 @@ struct DeckView: View {
 
     private func next() {
         let old = current?.id
-        let pool = store.feed.filter { $0.id != old }
+        let pool = store.feed.filter { q in q.id != old && (topic == nil || q.topic == topic) && (ids?.contains(q.id) ?? true) }
         withAnimation(.spring(duration: 0.4)) {
             answered = nil; writing = false; text = ""; how = 0; drag = 0
-            current = topic == nil ? pool.randomElement() : pool.first { $0.topic == topic }
+            current = topic == nil || ids == nil ? pool.randomElement() : pool.first
         }
     }
 
