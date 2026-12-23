@@ -14,6 +14,9 @@ async function clientSecret(team: string, kid: string, bundle: string, pem: stri
 
 Deno.serve(async (req) => {
   const [team, kid, bundle, pem] = ["APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_BUNDLE_ID", "APPLE_PRIVATE_KEY"].map((k) => Deno.env.get(k) ?? "");
+  // Only for people who are signed in. Checked here because the gateway's own check doesn't know the newer signing keys.
+  const who = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: req.headers.get("apikey") ?? "", authorization: req.headers.get("authorization") ?? "" } }).catch(() => null);
+  if (!who?.ok) return reply({ revoked: false, why: "sign in" }, 401);
   const { code } = await req.json().catch(() => ({}));
   if (!team || !kid || !bundle || !pem) return reply({ revoked: false, why: "not set up" });
   if (typeof code !== "string" || !code) return reply({ revoked: false, why: "no code" }, 400);
