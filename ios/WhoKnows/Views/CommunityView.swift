@@ -49,7 +49,7 @@ struct CommunityTab: View {
             .onAppear {
                 #if DEBUG
                 if Mock.screen == "profile" { path = [.me] }
-                if Mock.screen == "person", let p = store.friends.first { path = [.person(p)] }
+                if ["person", "report"].contains(Mock.screen), let p = store.friends.first { path = [.person(p)] }
                 #endif
             }
         }
