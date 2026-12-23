@@ -3,6 +3,7 @@
 create extension if not exists pg_net;
 
 alter table wk.questions add column theme text not null default '' check (char_length(theme) <= 30);
+alter table wk.questions drop constraint questions_body_check, add constraint questions_body_check check (char_length(body) between 3 and 700);
 create index questions_newest on wk.questions (created_at desc);
 alter table wk.profiles
   add column last_open_at timestamptz not null default now(),
@@ -92,7 +93,7 @@ drop function public.wk_ask(text, int, text);
 create function public.wk_ask(body text, topic text default '', theme text default '') returns uuid language plpgsql security definer set search_path = '' as $$
 declare u uuid := wk.uid(); q uuid; f uuid; t text := left(btrim(regexp_replace(coalesce(wk_ask.theme, ''), '\s+', ' ', 'g')), 30);
 begin
-  if char_length(btrim(wk_ask.body)) not between 3 and 140 then raise exception 'Questions are 3 to 140 characters.'; end if;
+  if char_length(btrim(wk_ask.body)) not between 3 and 700 then raise exception 'Questions are 3 to 700 characters.'; end if;
   perform wk.check_text(wk_ask.body, t);
   if (select count(*) from wk.questions x where x.asker = u and x.created_at > now() - interval '1 day') >= 20 then raise exception 'That''s 20 today. Try again tomorrow.'; end if;
   -- Forget anyone's questions that went two days without an answer.

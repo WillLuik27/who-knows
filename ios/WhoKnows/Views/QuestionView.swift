@@ -36,9 +36,9 @@ struct QuestionTab: View {
     @ViewBuilder private var ask: some View {
         Heading("What do you want to know?")
         VStack(alignment: .leading, spacing: 16) {
-            TextField("Ask anything", text: $text, axis: .vertical).font(.system(.title3, design: .rounded, weight: .semibold)).lineLimit(4...7).focused($typing).fieldStyle()
+            TextField("Ask anything", text: $text, axis: .vertical).font(.system(.title3, design: .rounded, weight: .semibold)).lineLimit(4...12).focused($typing).fieldStyle()
                 .onChange(of: text) {
-                    if text.count > 140 { text = String(text.prefix(140)) }
+                    if text.count > 700 { text = String(text.prefix(700)) }
                     if text.isEmpty { chosen = false }
                     if !chosen { about = Suggest.quick(text) }
                 }
@@ -48,6 +48,7 @@ struct QuestionTab: View {
                     guard !Task.isCancelled, let better = await Suggest.smart(text, known: Array(Set(store.feed.compactMap(\.theme).filter { !$0.isEmpty }))), !Task.isCancelled, !chosen else { return }
                     withAnimation { about = better }
                 }
+            CountLeft(text: text, limit: 700)
             if text.isEmpty { Text("Send it out for the world to answer.").font(.subheadline).foregroundStyle(Color.soft) } else { aboutRow }
         }
         .card()
@@ -83,7 +84,7 @@ struct QuestionTab: View {
         ForEach(store.asked) { q in
             NavigationLink(value: q.id) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(q.body).font(.system(.headline, design: .rounded)).multilineTextAlignment(.leading)
+                    Text(q.body).font(.system(.headline, design: .rounded)).multilineTextAlignment(.leading).lineLimit(3)
                     HStack {
                         Text(status(q)).font(.subheadline.weight(q.unread > 0 ? .semibold : .regular)).foregroundStyle(q.unread > 0 ? Color.ink : Color.soft)
                         Spacer()
@@ -113,7 +114,7 @@ struct ThreadView: View {
         ScrollView {
             VStack(spacing: 16) {
                 if let q {
-                    Heading(q.body)
+                    QuestionText(q.body)
                     ForEach(q.answers) { ReplyCard(reply: $0) }
                     if q.answers.isEmpty { Text("No answers yet.").foregroundStyle(Color.soft).card() }
                 } else { Text("This one's gone.").card() }

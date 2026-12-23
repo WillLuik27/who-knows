@@ -9,6 +9,8 @@ select tst.as(20); select public.wk_save_profile('asker', 'Asker', agreed => tru
 select tst.as(21); select public.wk_save_profile('reader', 'Reader', agreed => true);
 select tst.as(20);
 select tst.fails($$select public.wk_ask('Fine question', 'food', 'badword')$$, '%language%');
+select tst.fails($$select public.wk_ask(repeat('a', 701))$$, '%700%');
+select tst.ok(public.wk_ask(repeat('long ', 140)) is not null, 'long questions fit'); select public.wk_delete_question((public.wk_my_questions() -> 0 ->> 'id')::uuid);
 select public.wk_ask('Older one?', 'food', '  baking '), public.wk_ask('Lonely one?', 'home'), public.wk_ask('Newest one?');
 reset role;
 update wk.questions set created_at = now() - interval '40 hours' where body = 'Older one?'; update wk.questions set created_at = now() - interval '49 hours' where body = 'Lonely one?';

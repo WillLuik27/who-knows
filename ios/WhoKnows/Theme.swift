@@ -199,6 +199,29 @@ struct Avatar: View {
     }
 }
 
+/// Stays out of the way until there are 100 characters left.
+struct CountLeft: View {
+    var text: String
+    var limit: Int
+    var body: some View {
+        let left = limit - text.count
+        if left <= 100 {
+            Text("\(left)").font(.subheadline).monospacedDigit().foregroundStyle(Color.soft)
+                .frame(maxWidth: .infinity, alignment: .trailing).accessibilityLabel("\(left) characters left")
+        }
+    }
+}
+
+/// Question text that steps down in size as it gets longer.
+struct QuestionText: View {
+    var text: String
+    init(_ t: String) { text = t }
+    var body: some View {
+        Text(text).font(.system(text.count < 90 ? .largeTitle : text.count < 220 ? .title2 : .body, design: .rounded, weight: .semibold))
+            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// A name and a line under it. No name means they aren't revealed yet.
 struct Who: View {
     var name: String?

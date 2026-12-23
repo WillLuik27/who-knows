@@ -243,7 +243,7 @@ struct DeckView: View {
         VStack(spacing: 26) {
             VStack(alignment: .leading, spacing: 22) {
                 Who(name: nil, detail: about(q))
-                Text(q.body).font(.system(.largeTitle, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                QuestionText(q.body)
                 Spacer(minLength: 40)
             }
             .frame(minHeight: 330).card()
@@ -265,10 +265,10 @@ struct DeckView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 16) {
                 Who(name: nil, detail: about(q))
-                Text(q.body).font(.system(.title2, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                HStack { Text("Your answer").font(.subheadline.weight(.semibold)); Spacer(); Text("\(280 - text.count)").font(.subheadline).monospacedDigit().foregroundStyle(Color.soft).accessibilityLabel("\(280 - text.count) characters left") }
+                Text(q.body).font(.system(q.body.count < 220 ? .title2 : .body, design: .rounded, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 TextField("Say it simply", text: $text, axis: .vertical).lineLimit(4...9).focused($typing).fieldStyle()
                     .onChange(of: text) { if text.count > 280 { text = String(text.prefix(280)) } }
+                CountLeft(text: text, limit: 280)
                 Picker("How do you know?", selection: $how) { ForEach(0..<3, id: \.self) { Text(howLabels[$0]).tag($0) } }.pickerStyle(.segmented)
             }
             .card()
@@ -320,7 +320,7 @@ struct SentCard: View {
             Who(name: answer.asker?.name, detail: answer.read ? "Asked this" : "Not read yet")
             Text(headline).font(.system(.title, design: .rounded, weight: .semibold))
             if let r = answer.reaction { ReactionIcon(kind: r, size: 60) }
-            Text(answer.question).font(.subheadline).foregroundStyle(Color.soft)
+            Text(answer.question).font(.subheadline).foregroundStyle(Color.soft).lineLimit(3)
             Text(answer.body)
         }
         .card()

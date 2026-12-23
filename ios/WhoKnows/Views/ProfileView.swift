@@ -135,7 +135,7 @@ struct ProfileView: View {
             ForEach(Array(store.sent.prefix(20).enumerated()), id: \.element.id) { i, a in
                 if i > 0 { Divider() }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(a.question).font(.body.weight(.semibold))
+                    Text(a.question).font(.body.weight(.semibold)).lineLimit(2)
                     Text(a.body)
                     HStack(spacing: 6) {
                         if let r = a.reaction { ReactionIcon(kind: r, size: 20) }
