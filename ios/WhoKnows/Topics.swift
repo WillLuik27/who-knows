@@ -28,7 +28,16 @@ struct Topic: Identifiable, Hashable {
               words: "pet pets dog dogs puppy leash cat cats kitten litter fish aquarium tank bird birds parrot budgie feeder vet hamster rabbit"),
         Topic(id: "work", name: "Work", symbol: "briefcase.fill", tint: 0xB98600, sky: [0xC4E8E2, 0xFBF7DC], hills: [0x2F958B, 0x0F4748],
               words: "work job jobs boss office manager interview resume recruiter client freelance invoice career quit salary raise promotion team meeting meetings coworker linkedin internship"),
+        Topic(id: "health", name: "Health", symbol: "heart.text.square.fill", tint: 0x0E9384, sky: [0xBDEFE2, 0xF6FBE6], hills: [0x29B39B, 0x0C5B57],
+              words: "health doctor dentist therapy therapist anxiety sleep insomnia pain headache rash skin acne sick cold flu medicine vitamin allergy allergies period birth stress weight snore snoring sweat body"),
+        Topic(id: "relations", name: "Relationships", symbol: "heart.fill", tint: 0xD6336C, sky: [0xFFC9D6, 0xFFF0E6], hills: [0xD9577F, 0x6E1F47],
+              words: "relationship girlfriend boyfriend partner wife husband date dating hinge tinder bumble breakup ex crush wedding marriage engaged ring kids baby parents mom dad inlaws friendship ghosted roommates"),
+        Topic(id: "money", name: "Money", symbol: "dollarsign.circle.fill", tint: 0x2F9E44, sky: [0xCDEFC2, 0xFBF9DC], hills: [0x4CAF6A, 0x1B5438],
+              words: "money budget tax taxes credit loan debt savings save invest investing stock stocks 401k ira mortgage insurance bank refund tip tipping venmo afford expensive"),
     ]
+
+    /// Personal topics. Notifications name the topic only, never the theme.
+    var personal: Bool { ["health", "relations", "money"].contains(id) }
 
     static func named(_ id: String) -> Topic { all.first { $0.id == id } ?? home }
 

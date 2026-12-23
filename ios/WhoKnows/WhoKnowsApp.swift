@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct WhoKnowsApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = Store()
 
     var body: some Scene {
@@ -36,7 +37,7 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
-                if store.phase == .ready { await store.refresh() }
+                if store.phase == .ready { await Alerts.shared.seen(); await store.refresh() }
                 try? await Task.sleep(for: .seconds(20))
             }
         }
@@ -52,6 +53,12 @@ struct MainTabs: View {
             AnswerTab().tabItem { Label("Answer", systemImage: "checkmark.bubble") }.tag(Store.Tab.answer)
             QuestionTab().tabItem { Label("Question", systemImage: "questionmark.circle") }.badge(store.unread).tag(Store.Tab.question)
             CommunityTab().tabItem { Label("Community", systemImage: "person.2") }.badge(store.incoming.count).tag(Store.Tab.community)
+        }
+        .task(id: store.friends.isEmpty) { if !store.friends.isEmpty { await Alerts.shared.start() } }
+        .onChange(of: Alerts.shared.opened, initial: true) { _, to in
+            guard let to else { return }
+            if to == "question" { store.yours = true; store.tab = .question } else { store.tab = .answer }
+            Alerts.shared.opened = nil
         }
     }
 }

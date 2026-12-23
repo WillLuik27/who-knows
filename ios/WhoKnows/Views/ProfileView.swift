@@ -29,6 +29,7 @@ struct ProfileView: View {
                 knows
                 loves
                 if !store.sent.isEmpty { answers }
+                alerts
                 if !blocks.isEmpty { blocked }
                 about
             }
@@ -145,6 +146,27 @@ struct ProfileView: View {
             }
         }
         .card()
+    }
+
+    private var alerts: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Title("Notifications")
+            Toggle("New questions from friends", isOn: alert(\.alertQuestions))
+            Toggle("Answers to your questions", isOn: alert(\.alertAnswers))
+            Text("You'll hear about the first new question, then every fifth one up to 25, until you open the app.").font(.subheadline).foregroundStyle(Color.soft)
+            if Alerts.shared.denied, let u = URL(string: UIApplication.openNotificationSettingsURLString) {
+                Link("Notifications are off for Who Knows. Turn them on in Settings.", destination: u).font(.subheadline.weight(.semibold)).underline()
+            }
+        }
+        .card()
+    }
+
+    private func alert(_ which: WritableKeyPath<Person, Bool?>) -> Binding<Bool> {
+        Binding(get: { me?[keyPath: which] ?? true }, set: { on in
+            store.me?[keyPath: which] = on
+            guard let m = store.me else { return }
+            Task { await store.act("save_alerts", ["questions": m.alertQuestions ?? true, "answers": m.alertAnswers ?? true]) }
+        })
     }
 
     private func outcome(_ a: Sent) -> String {

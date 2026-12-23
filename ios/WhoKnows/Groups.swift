@@ -15,7 +15,7 @@ struct QuestionGroup: Identifiable, Hashable {
         "travel": [
             ("Getting there", "airplane.departure", "flight fly airport jfk lga newark train bus drive driving car ferry taxi uber layover route bag bags luggage"),
             ("Where to stay", "bed.double.fill", "hotel hostel airbnb stay staying neighborhood neighbourhood area room"),
-            ("Eating there", "fork.knife", "eat food restaurant dinner lunch breakfast coffee bar drink"),
+            ("Places to eat", "fork.knife", "eat food restaurant dinner lunch breakfast coffee bar drink"),
             ("Things to do", "ticket.fill", "museum beach hike tour day itinerary see visit visiting swim show"),
         ],
         "food": [
@@ -27,9 +27,9 @@ struct QuestionGroup: Identifiable, Hashable {
         "sports": [
             ("Running", "figure.run", "run running marathon mile 5k 10k jog pace shoe"),
             ("Gym", "dumbbell.fill", "gym workout lift lifting weight squat bench stretch yoga"),
-            ("Watching", "sportscourt.fill", "watch fan nfl nba league fantasy offside team score playoff tournament"),
-            ("Outdoors", "figure.hiking", "hike hiking climb climbing ski skiing snowboard bike cycling trail swim"),
-            ("Playing", "tennisball.fill", "play playing basketball soccer tennis pickleball racket golf baseball hockey football hoop"),
+            ("Watching sports", "sportscourt.fill", "watch fan nfl nba league fantasy offside team score playoff tournament"),
+            ("Outdoor sports", "figure.hiking", "hike hiking climb climbing ski skiing snowboard bike cycling trail swim"),
+            ("Playing sports", "tennisball.fill", "play playing basketball soccer tennis pickleball racket golf baseball hockey football hoop"),
         ],
         "ent": [
             ("Movies and TV", "tv.fill", "movie film cinema show series season episode netflix tv watch documentary"),
@@ -57,7 +57,7 @@ struct QuestionGroup: Identifiable, Hashable {
         ],
         "work": [
             ("Finding a job", "doc.text.fill", "interview resume recruiter linkedin internship apply application offer hire job"),
-            ("Money", "dollarsign.circle.fill", "salary raise pay invoice rate negotiate bonus tax"),
+            ("Pay", "dollarsign.circle.fill", "salary raise pay invoice rate negotiate bonus tax"),
             ("People at work", "person.3.fill", "boss manager coworker team meeting office email"),
             ("Going freelance", "briefcase.fill", "freelance client contract quit business"),
         ],
@@ -67,6 +67,10 @@ struct QuestionGroup: Identifiable, Hashable {
     /// Named places first, then themes, then any noun two or more of the leftovers share.
     static func make(from all: [Waiting], topic: String) -> [QuestionGroup] {
         var order: [String] = [], found: [String: QuestionGroup] = [:]
+        func themed(_ t: String) -> String {
+            let name = t.prefix(1).uppercased() + t.dropFirst()
+            return order.first { $0.lowercased() == name.lowercased() } ?? name
+        }
         func put(_ name: String, _ symbol: String, _ id: String) {
             if found[name] == nil { found[name] = QuestionGroup(name: name, symbol: symbol, questions: []); order.append(name) }
             found[name]?.questions.append(id)
@@ -74,6 +78,8 @@ struct QuestionGroup: Identifiable, Hashable {
         let themes = (Self.themes[topic] ?? []).map { ($0.name, $0.symbol, Set($0.words.split(separator: " ").map(String.init))) }
         var left: [(id: String, nouns: [String])] = []
         for q in all {
+            // The theme picked when it was asked. Anything without one is sorted by its words below.
+            if let t = q.theme, !t.isEmpty { put(themed(t), symbol(t, topic), q.id); continue }
             if topic == "travel", let p = place(in: q.body) { put(p, "mappin.and.ellipse", q.id); continue }
             let words = words(in: q.body)
             let best = themes.map { ($0.0, $0.1, $0.2.intersection(words).count) }.reduce(nil as (String, String, Int)?) { $1.2 > ($0?.2 ?? 0) ? $1 : $0 }
@@ -86,6 +92,20 @@ struct QuestionGroup: Identifiable, Hashable {
         let sorted = order.compactMap { found[$0] }.enumerated()
             .sorted { ($1.element.questions.count, $0.offset) < ($0.element.questions.count, $1.offset) }.map(\.element)
         return rest.isEmpty ? sorted : sorted + [QuestionGroup(name: sorted.isEmpty ? "Everything" : "Everything else", symbol: "sparkles", questions: rest)]
+    }
+
+    private static func symbol(_ theme: String, _ topic: String) -> String {
+        if let known = themes[topic]?.first(where: { $0.name.lowercased() == theme.lowercased() }) { return known.symbol }
+        return topic == "travel" && theme.first?.isUppercase == true ? "mappin.and.ellipse" : Topic.named(topic).symbol
+    }
+
+    /// A theme for one question, from its words: a place, or the closest theme we know. Empty when nothing fits.
+    static func suggest(_ text: String, topic: String) -> String {
+        if topic == "travel", let p = place(in: text) { return p }
+        let w = words(in: text)
+        let best = (themes[topic] ?? []).map { ($0.name, Set($0.words.split(separator: " ").map(String.init)).intersection(w).count) }.max { $0.1 < $1.1 }
+        guard let best, best.1 > 0 else { return "" }
+        return best.0.lowercased().replacingOccurrences(of: "tv", with: "TV")
     }
 
     private static func words(in text: String) -> Set<String> {

@@ -9,6 +9,8 @@ final class Store {
 
     var phase = Phase.loading
     var tab = Tab.answer
+    /// Whether the Question tab shows your questions or the ask form.
+    var yours = false
     var me: Person?
     var feed: [Waiting] = []
     var sent: [Sent] = []
@@ -46,7 +48,10 @@ final class Store {
             if me == nil { phase = .needsProfile } else if me?.banned == true { phase = .banned } else {
                 await refresh()
                 // Signing in starts from the signed-out screen, so go by the session, not by the phase.
-                if (API.shared.session != nil || isMock) && phase != .banned { phase = .ready }
+                if (API.shared.session != nil || isMock) && phase != .banned {
+                    phase = .ready
+                    await Alerts.shared.seen()
+                }
             }
         } catch {
             if API.shared.session == nil { signOut() } else { phase = .offline }
@@ -109,6 +114,7 @@ final class Store {
         API.shared.signOut()
         me = nil; feed = []; sent = []; asked = []; people = []; seen = nil; toast = nil
         tab = .answer
+        yours = false
         phase = .signedOut
     }
 }

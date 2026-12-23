@@ -7,3 +7,5 @@ create table auth.users (instance_id uuid, id uuid primary key default gen_rando
 create table auth.identities (user_id uuid references auth.users on delete cascade, provider text, provider_id text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
 grant usage on schema auth, public to anon, authenticated;
+create schema net; create function net.http_post(url text, body jsonb default '{}') returns bigint language sql as 'select 1::bigint';
+grant usage on schema net to authenticated;

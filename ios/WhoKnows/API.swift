@@ -58,7 +58,13 @@ final class API {
     }
 
     func signOut() {
-        if let bearer = session?.access { Task { _ = try? await post("/auth/v1/logout?scope=local", [:], bearer: bearer) } }
+        if let bearer = session?.access {
+            let phone = Alerts.shared.token
+            Task {
+                if let phone { _ = try? await post("/rest/v1/rpc/wk_forget_device", ["token": phone], bearer: bearer) } // no more notifications here
+                _ = try? await post("/auth/v1/logout?scope=local", [:], bearer: bearer)
+            }
+        }
         forget()
     }
 

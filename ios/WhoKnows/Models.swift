@@ -24,6 +24,8 @@ struct Person: Codable, Identifiable, Hashable {
     var up: Int?
     var troll: Int?
     var banned: Bool?
+    var alertQuestions: Bool?
+    var alertAnswers: Bool?
 }
 
 /// A question waiting for you. The server never says who asked.
@@ -32,6 +34,7 @@ struct Waiting: Codable, Identifiable, Hashable {
     var body: String
     var urgency: Int
     var topic: String
+    var theme: String?
 }
 
 /// An answer you gave. `asker` arrives once they have read it.

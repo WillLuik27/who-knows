@@ -8,7 +8,7 @@ SwiftUI, iOS 17 and later, no outside packages. The backend is Supabase (`../sup
 2. **`WhoKnows/Config.swift`:** already points at the `who-knows` Supabase project. The support email there and in `privacy.html` should match.
 3. **Xcode:** open `WhoKnows.xcodeproj`, choose your team under Signing & Capabilities, and check the bundle ID (`com.willluik.whoknows`) is one you can use.
 4. **Sign in with Apple:** in Supabase, open Authentication > Sign In / Providers > Apple, turn it on, and add the bundle ID as a client ID. The native app needs no secret key there.
-5. **Account deletion:** make a Sign in with Apple key in the Apple developer site, then save `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID` and `APPLE_PRIVATE_KEY` as Supabase function secrets. Never commit the `.p8` file.
+5. **Apple key, for notifications and account deletion:** in the Apple developer site, under Certificates, Identifiers & Profiles > Keys, make one key with **Apple Push Notifications service** and **Sign in with Apple** both turned on. Save `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID` and `APPLE_PRIVATE_KEY` (the whole text of the `.p8` file) as Supabase Edge Function secrets. Never commit the `.p8` file. Deploy the functions `push` (without JWT verification) and `apple-revoke`.
 6. **Reviewer login:** in Supabase, Authentication > Users > Add user, with an email and password you choose. Then in the SQL editor: `select wk.seed_demo('that@email');`
 
 ## Look at screens without a server
