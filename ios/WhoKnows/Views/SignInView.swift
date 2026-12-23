@@ -130,7 +130,7 @@ struct SetupView: View {
                     }
                 }
                 .buttonStyle(GoStyle()).disabled(busy || !agreed || name.isEmpty || username.count < 3)
-                Button("Sign out") { store.signOut() }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                Button("Sign out") { store.signOut() }.font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(minHeight: 44)
             }
             .padding(20)
         }
