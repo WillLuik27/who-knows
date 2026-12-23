@@ -36,6 +36,8 @@ select wk.resolve_report('<report_id>', remove_content => true, ban_user => true
 >
 > Try it: Answer tab, pick a topic, answer, and see who asked. Question tab > Yours, open an answer, react, and see who wrote it. Community, accept a friend request.
 >
-> Safety (guideline 1.2): a word filter runs on the server for all posts and profiles. Report and Block are in the "..." menu on every question, opened answer and profile. Reported content is hidden from the reporter at once and reviewed within 24 hours. People agree to the rules before posting. Contact details, account deletion and the privacy policy are at Community > profile picture > Account.
+> Safety (guideline 1.2): people confirm they are 18 or older. a word filter runs on the server for all posts and profiles. Report and Block are in the "..." menu on every question, opened answer and profile. Reported content is hidden from the reporter at once and reviewed within 24 hours. People agree to the rules before posting. Contact details, account deletion and the privacy policy are at Community > profile picture > Account.
+
+In App Store Connect, set the age rating to 18+.
 
 Also needed in App Store Connect: the demo login, your contact details, a feedback email, and the privacy policy link.

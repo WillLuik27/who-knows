@@ -12,7 +12,7 @@ final class Alerts {
     var denied = false
     @ObservationIgnored private(set) var token: String?
 
-    /// Asks once you've sent a question, when there's something to wait for. iOS shows its own question only once.
+    /// Asks once you've sent a question or an answer, when there's something to hear about. iOS shows its own question only once.
     func start() async {
         #if DEBUG
         if Mock.on { return }
@@ -32,7 +32,7 @@ final class Alerts {
         #else
         let sandbox = false
         #endif
-        try? await API.shared.run("save_device", ["token": hex, "sandbox": sandbox])
+        try? await API.shared.run("save_device", ["token": hex, "sandbox": sandbox, "tz": TimeZone.current.identifier])
     }
 
     /// The app is open: clear what's on the lock screen.

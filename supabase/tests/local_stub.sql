@@ -9,3 +9,4 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 grant usage on schema auth, public to anon, authenticated;
 create schema net; create function net.http_post(url text, body jsonb default '{}') returns bigint language sql as 'select 1::bigint';
 grant usage on schema net to authenticated;
+create schema cron; create function cron.schedule(a text, b text, c text) returns bigint language sql as 'select 1::bigint';

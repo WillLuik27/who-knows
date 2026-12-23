@@ -114,7 +114,7 @@ struct SetupView: View {
                     Title("The rules")
                     RulesText()
                     Divider()
-                    Toggle("I'm 13 or older and I agree", isOn: $agreed).font(.body.weight(.semibold))
+                    Toggle("I'm 18 or older and I agree", isOn: $agreed).font(.body.weight(.semibold))
                     if let u = URL(string: Config.privacyURL) { Link("Privacy policy", destination: u).font(.subheadline).underline() }
                 }
                 .card()

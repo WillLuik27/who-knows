@@ -25,6 +25,7 @@ struct Person: Codable, Identifiable, Hashable {
     var troll: Int?
     var banned: Bool?
     var alertAnswers: Bool?
+    var alertNudges: Bool?
 }
 
 /// A question waiting for you. The server never says who asked.

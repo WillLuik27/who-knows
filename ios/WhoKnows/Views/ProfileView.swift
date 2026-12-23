@@ -150,7 +150,8 @@ struct ProfileView: View {
     private var alerts: some View {
         VStack(alignment: .leading, spacing: 10) {
             Title("Notifications")
-            Toggle("Answers to your questions", isOn: answerAlerts)
+            Toggle("Answers to your questions", isOn: alert(\.alertAnswers))
+            Toggle("Questions you might know", isOn: alert(\.alertNudges))
             if Alerts.shared.denied, let u = URL(string: UIApplication.openNotificationSettingsURLString) {
                 Link("Turn on in Settings", destination: u).font(.subheadline.weight(.semibold)).underline()
             }
@@ -158,10 +159,11 @@ struct ProfileView: View {
         .card()
     }
 
-    private var answerAlerts: Binding<Bool> {
-        Binding(get: { me?.alertAnswers ?? true }, set: { on in
-            store.me?.alertAnswers = on
-            Task { await store.act("save_alerts", ["answers": on]) }
+    private func alert(_ which: WritableKeyPath<Person, Bool?>) -> Binding<Bool> {
+        Binding(get: { me?[keyPath: which] ?? true }, set: { on in
+            store.me?[keyPath: which] = on
+            guard let m = store.me else { return }
+            Task { await store.act("save_alerts", ["answers": m.alertAnswers ?? true, "nudges": m.alertNudges ?? true]) }
         })
     }
 

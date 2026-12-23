@@ -26,7 +26,7 @@ select public.wk_ask('One more?');
 reset role; select tst.ok(not exists (select 1 from wk.questions where body = 'Lonely one?') and exists (select 1 from wk.questions where body = 'Older one?'), 'forgotten means deleted'); 
 update wk.questions set created_at = now() - interval '9 days' where asker in (select id from wk.profiles where is_demo); set role authenticated;
 select tst.be(5); select tst.ok(jsonb_array_length(public.wk_feed()) = 3 and public.wk_feed()::text !~ 'One more', 'demo questions stay open, and the two worlds stay apart');
-select tst.as(20); select public.wk_save_alerts(false); select tst.ok(not (public.wk_me() ->> 'alert_answers')::boolean, 'alerts can be turned off');
+select tst.as(20); select public.wk_save_alerts(false, true); select tst.ok(not (public.wk_me() ->> 'alert_answers')::boolean, 'alerts can be turned off');
 select tst.as(21); select public.wk_send_answer((public.wk_feed() -> 0 ->> 'id')::uuid, 'Yes again');
 reset role; select tst.ok((select count(*) from wk.pushes) = 1, 'and then nothing is sent'); set role authenticated;
 select tst.as(21); select public.wk_forget_device(repeat('ab', 32)); reset role; select tst.ok((select count(*) from wk.devices) = 1, 'nobody can remove someone else''s phone'); set role authenticated;
