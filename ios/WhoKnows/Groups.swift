@@ -93,30 +93,47 @@ struct QuestionGroup: Identifiable, Hashable {
         return Set(w + w.filter { $0.count > 3 && $0.hasSuffix("s") }.map { String($0.dropLast()) })
     }
 
+    private static let cities = ["new york", "nyc", "brooklyn", "los angeles", "san francisco", "chicago", "boston", "austin", "miami", "seattle", "nashville", "new orleans", "san juan", "puerto rico", "mexico city", "mexico", "montreal", "quebec", "toronto", "london", "paris", "rome", "italy", "barcelona", "madrid", "spain", "lisbon", "portugal", "berlin", "amsterdam", "dublin", "tokyo", "kyoto", "japan", "seoul", "bangkok", "thailand", "bali", "costa rica", "colombia", "hawaii"]
+    private static let notPlaces: Set<String> = ["i'm", "i'd", "i've", "i'll", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "christmas", "thanksgiving", "airbnb", "uber", "lyft", "google", "tsa", "amtrak", "english", "american"]
+    private static let common = Set("""
+        about after again always another around away back because been before being best better between both came cheap cheaper come could does doing done down each early easy else enough even ever every everyone expensive feel find from getting give goes going good hard have having hate here into just keep know last late least less like long look looking love made make makes making many maybe mean more most much must need never next nice normal okay only other over peel people please pretty probably really right same should some someone something stop still stopped such take taking tell than that their them then there these they thing think this those tired time today tomorrow under until used using very want wants weird well went were what when where which while will with without work worth would wrong your yours
+        """.split { $0.isWhitespace }.map(String.init))
+
+    /// Apple's place recognition first. It isn't on every device, so capital letters and well-known cities back it up.
     private static func place(in text: String) -> String? {
         let t = NLTagger(tagSchemes: [.nameType])
         t.string = text
-        t.setLanguage(.english, range: text.startIndex..<text.endIndex)
         var hit: String?
         t.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType, options: [.omitPunctuation, .omitWhitespace, .joinNames]) { tag, r in
             if tag == .placeName { hit = String(text[r]); return false }
             return true
         }
-        return hit
+        if let hit { return hit }
+        let padded = " " + text.lowercased().map { $0.isLetter ? String($0) : " " }.joined() + " "
+        if let c = cities.first(where: { padded.contains(" " + $0 + " ") }) { return c == "nyc" ? "New York" : c.capitalized }
+        // Capitalized words after the first one: "enough for Craftsbury", "around San Miguel".
+        var run: [String] = []
+        for w in text.replacingOccurrences(of: "\u{2019}", with: "'").split(whereSeparator: \.isWhitespace).dropFirst() {
+            let word = w.trimmingCharacters(in: .punctuationCharacters)
+            if word.count > 2, word.first?.isUppercase == true, !notPlaces.contains(word.lowercased()) {
+                run.append(word)
+                if w.last?.isPunctuation == true { break }
+            } else if !run.isEmpty { break }
+        }
+        return run.isEmpty ? nil : run.joined(separator: " ")
     }
 
+    /// What a question is about: its nouns, or its less common words where the phone can't tell nouns apart.
     private static func nouns(in text: String) -> [String] {
-        let t = NLTagger(tagSchemes: [.lexicalClass, .lemma])
+        let t = NLTagger(tagSchemes: [.lexicalClass])
         t.string = text
-        t.setLanguage(.english, range: text.startIndex..<text.endIndex)
         var out: [String] = []
         t.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .lexicalClass, options: [.omitPunctuation, .omitWhitespace]) { tag, r in
-            if tag == .noun {
-                let w = (t.tag(at: r.lowerBound, unit: .word, scheme: .lemma).0?.rawValue ?? String(text[r])).lowercased()
-                if w.count > 2, !vague.contains(w) { out.append(w) }
-            }
+            if tag == .noun { out.append(text[r].lowercased()) }
             return true
         }
-        return out
+        if out.isEmpty { out = text.lowercased().split { !$0.isLetter }.map(String.init) }
+        return out.filter { $0.count > 3 }.map { $0.hasSuffix("s") && !$0.hasSuffix("ss") ? String($0.dropLast()) : $0 }
+            .filter { !vague.contains($0) && !common.contains($0) && !common.contains($0 + "s") }
     }
 }

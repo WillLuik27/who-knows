@@ -29,4 +29,4 @@ jobs:
         with: { name: screenshots, path: shots }
       - name: Small copies in the log
         run: |
-          cd shots; for f in answer groups groups2 deck; do sips -s format jpeg -s formatOptions 55 --resampleWidth 330 $f.png --out s.jpg > /dev/null; echo "SHOT $f $(base64 -i s.jpg | tr -d '\n')"; done
+          cd shots; for f in groups groups2; do sips -s format jpeg -s formatOptions 55 --resampleWidth 330 $f.png --out s.jpg > /dev/null; echo "SHOT $f $(base64 -i s.jpg | tr -d '\n')"; done
