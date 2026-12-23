@@ -111,7 +111,15 @@ extension View {
     /// The scene behind, with room to scroll and pull to refresh.
     func screen(_ topic: Topic = .home) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity).background(Backdrop(topic: topic)).foregroundStyle(Color.ink)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline).solidTabBar()
+    }
+
+    /// Before Liquid Glass the tab bar is see-through over the hills, which hides its icons.
+    @ViewBuilder
+    private func solidTabBar() -> some View {
+        if #available(iOS 26.0, *) { self } else {
+            toolbarBackground(.regularMaterial, for: .tabBar).toolbarBackground(.visible, for: .tabBar)
+        }
     }
 
     func fieldStyle() -> some View {
