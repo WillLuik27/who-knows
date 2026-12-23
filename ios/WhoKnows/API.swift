@@ -97,7 +97,7 @@ final class API {
         #if DEBUG
         if Mock.on { return Mock.reply(name, args) }
         #endif
-        let path = "/rest/v1/rpc/" + name
+        let path = "/rest/v1/rpc/wk_" + name
         do { return try await post(path, args, bearer: try await bearer()) } catch let e as APIError where e.status == 401 && session != nil {
             return try await post(path, args, bearer: try await bearer(force: true))
         }

@@ -3,8 +3,8 @@ import Foundation
 /// The few things to fill in before a build goes to testers. See ios/README.md.
 enum Config {
     /// From Supabase > Project Settings > API. The publishable key is meant to be public.
-    static let supabaseURL = ""
-    static let supabaseKey = ""
+    static let supabaseURL = "https://sqhxaxcjlfzriyyeysxo.supabase.co"
+    static let supabaseKey = "sb_publishable_f8ZDHpm3WOe6UUlja0Kc1w_CPHcBb_e"
 
     /// Shown in the app and in the privacy policy. Apple requires a working contact.
     static let supportEmail = "will.luik@gmail.com"

@@ -4,12 +4,12 @@ SwiftUI, iOS 17 and later, no outside packages. The backend is Supabase (`../sup
 
 ## Set up, once
 
-1. **Supabase:** run `supabase/migrations/*.sql` in the project, add blocked words to `app.blocked_terms`, and deploy the `apple-revoke` function.
-2. **`WhoKnows/Config.swift`:** fill in the Supabase URL and publishable key. The support email there and in `privacy.html` should match.
+1. **Supabase:** run `supabase/migrations/*.sql` in the project, add blocked words to `wk.blocked_terms`, and deploy the `apple-revoke` function.
+2. **`WhoKnows/Config.swift`:** already points at the `who-knows` Supabase project. The support email there and in `privacy.html` should match.
 3. **Xcode:** open `WhoKnows.xcodeproj`, choose your team under Signing & Capabilities, and check the bundle ID (`com.willluik.whoknows`) is one you can use.
 4. **Sign in with Apple:** in Supabase, open Authentication > Sign In / Providers > Apple, turn it on, and add the bundle ID as a client ID. The native app needs no secret key there.
 5. **Account deletion:** make a Sign in with Apple key in the Apple developer site, then save `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID` and `APPLE_PRIVATE_KEY` as Supabase function secrets. Never commit the `.p8` file.
-6. **Reviewer login:** in Supabase, Authentication > Users > Add user, with an email and password you choose. Then in the SQL editor: `select app.seed_demo('that@email');`
+6. **Reviewer login:** in Supabase, Authentication > Users > Add user, with an email and password you choose. Then in the SQL editor: `select wk.seed_demo('that@email');`
 
 ## Look at screens without a server
 
@@ -20,8 +20,8 @@ Run a Debug build with the launch arguments `-mock -screen thread -tab question`
 Check at least once a day while testers are using it. In the Supabase SQL editor:
 
 ```sql
-select * from app.open_reports;
-select app.resolve_report('<report_id>', remove_content => true, ban_user => true);
+select * from wk.open_reports;
+select wk.resolve_report('<report_id>', remove_content => true, ban_user => true);
 ```
 
 ## Beta App Review notes, to paste into TestFlight
