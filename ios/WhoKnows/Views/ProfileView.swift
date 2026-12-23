@@ -139,12 +139,17 @@ struct ProfileView: View {
                     Text(a.body)
                     HStack(spacing: 6) {
                         if let r = a.reaction { ReactionIcon(kind: r, size: 20) }
-                        Text(a.asker.map { a.reaction.map { r in "\(r.label) from" } ?? "Read by" }.map { "\($0) \(a.asker?.name ?? "")" } ?? "Not read yet").font(.subheadline).foregroundStyle(Color.soft)
+                        Text(outcome(a)).font(.subheadline).foregroundStyle(Color.soft)
                     }
                 }
             }
         }
         .card()
+    }
+
+    private func outcome(_ a: Sent) -> String {
+        guard let who = a.asker?.name else { return "Not read yet" }
+        return a.reaction.map { "\($0.label) from \(who)" } ?? "Read by \(who)"
     }
 
     private var blocked: some View {
